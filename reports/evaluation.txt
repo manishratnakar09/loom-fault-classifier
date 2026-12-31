@@ -1,0 +1,43 @@
+============================================================
+  LOOM FAULT CLASSIFIER — MODEL EVALUATION REPORT
+============================================================
+
+IMPORTANT NOTICE:
+These metrics reflect performance on synthetic demonstration data generated for software validation and do not represent real-world industrial loom diagnostic accuracy.
+
+Split Strategy:
+  Method         : StratifiedGroupKFold (grouped by session_id)
+  Train Sessions : 36
+  Test Sessions  : 12
+  Train Windows  : 180
+  Test Windows   : 60
+
+Best Hyperparameters:
+  {"clf__max_depth": null, "clf__min_samples_split": 2, "clf__n_estimators": 100}
+
+Overall Metrics:
+  Accuracy        : 1.0000
+  Precision (mac) : 1.0000
+  Recall (mac)    : 1.0000
+  F1-Score (mac)  : 1.0000
+  F1-Score (wtd)  : 1.0000
+  CV F1 (macro)   : 1.0
+
+Per-Class Classification Report:
+               precision    recall  f1-score   support
+
+Bearing Fault     1.0000    1.0000    1.0000        15
+    Imbalance     1.0000    1.0000    1.0000        15
+ Misalignment     1.0000    1.0000    1.0000        15
+       Normal     1.0000    1.0000    1.0000        15
+
+     accuracy                         1.0000        60
+    macro avg     1.0000    1.0000    1.0000        60
+ weighted avg     1.0000    1.0000    1.0000        60
+
+Confusion Matrix (rows=actual, cols=predicted):
+  Labels: ['Bearing Fault', 'Imbalance', 'Misalignment', 'Normal']
+  Bearing Fault  : [15, 0, 0, 0]
+  Imbalance      : [0, 15, 0, 0]
+  Misalignment   : [0, 0, 15, 0]
+  Normal         : [0, 0, 0, 15]

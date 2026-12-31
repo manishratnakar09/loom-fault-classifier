@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loom Fault Classifier — Vibration Predictive Maintenance</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">LF</div>
+      <div>
+        <h1>Loom Fault Classifier</h1>
+        <p class="subtitle">AI-Assisted Predictive Maintenance from Vibration Signals</p>
+      </div>
+    </div>
+    <div class="status-group">
+      <span class="badge badge-demo">Synthetic Demo Model</span>
+      <span id="api-status" class="api-pill api-checking">
+        <span class="dot"></span>
+        <span>Checking API...</span>
+      </span>
+      <a class="api-docs-link" href="/api/docs" target="_blank" rel="noopener">API Docs</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="disclaimer-banner" role="note">
+      <strong>Notice:</strong> All predictions are <strong>AI-assisted indications</strong>, not confirmed mechanical diagnoses. The bundled Random Forest model is trained on <strong>synthetic demonstration data</strong> for educational and portfolio evaluation.
+    </div>
+
+    <!-- Dashboard Overview KPIs -->
+    <section class="kpi-grid" aria-label="Dashboard overview metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Analyzed Windows</span>
+        <strong id="kpi-total" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Normal Machine Status</span>
+        <strong id="kpi-normal" class="kpi-value text-ok">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Detected Fault Windows</span>
+        <strong id="kpi-faults" class="kpi-value text-warn">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Latest Prediction</span>
+        <strong id="kpi-latest" class="kpi-value kpi-state">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Model Confidence</span>
+        <strong id="kpi-confidence" class="kpi-value text-accent">—</strong>
+      </div>
+    </section>
+
+    <!-- Controls + Fault Diagnosis -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Signal Input &amp; Demo Presets</h2>
+          <span class="panel-tag">POST /api/predict</span>
+        </div>
+        <p class="helper-text">
+          Choose a realistic synthetic loom condition preset or paste custom numeric vibration samples (comma- or whitespace-separated).
+        </p>
+
+        <div class="preset-row">
+          <button type="button" class="btn btn-preset" data-preset="Normal">Normal</button>
+          <button type="button" class="btn btn-preset" data-preset="Bearing Fault">Bearing Fault</button>
+          <button type="button" class="btn btn-preset" data-preset="Imbalance">Imbalance</button>
+          <button type="button" class="btn btn-preset" data-preset="Misalignment">Misalignment</button>
+        </div>
+
+        <label class="field-label" for="samples-input">Vibration Samples (min 16 numeric values)</label>
+        <textarea id="samples-input" rows="4" placeholder="Paste vibration samples e.g. 0.12, -0.45, 0.89, ..."></textarea>
+
+        <div class="input-controls">
+          <div class="field-inline">
+            <label for="sampling-rate">Sampling Rate (Hz)</label>
+            <input id="sampling-rate" type="number" value="1000" min="10" max="200000" step="10" />
+          </div>
+          <label class="checkbox-inline">
+            <input id="denoise-toggle" type="checkbox" />
+            Apply Bandpass Denoise
+          </label>
+          <button type="button" id="analyze-btn" class="btn btn-primary">Analyze Signal</button>
+        </div>
+        <p id="input-error" class="error-msg" hidden></p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Classification &amp; Maintenance Guidance</h2>
+          <span id="severity-badge" class="badge badge-neutral">Awaiting Signal</span>
+        </div>
+
+        <div id="result-summary" class="result-summary">
+          <div class="result-main">
+            <span class="result-caption">Predicted Condition</span>
+            <h3 id="pred-class">No analysis yet</h3>
+            <p id="pred-headline" class="helper-text">Run a preset signal or upload a CSV to inspect loom vibration health.</p>
+          </div>
+          <div class="confidence-box">
+            <span class="result-caption">Confidence</span>
+            <span id="pred-conf" class="conf-number">—</span>
+            <span id="pred-samples" class="conf-meta">0 samples</span>
+          </div>
+        </div>
+
+        <div class="chart-box chart-box-sm">
+          <canvas id="prob-chart"></canvas>
+        </div>
+
+        <div class="rec-box">
+          <h4>Recommended Inspection Actions</h4>
+          <ul id="rec-list" class="rec-list">
+            <li>Select a preset condition above and click <strong>Analyze Signal</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vibration Visualizations -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Time-Domain Vibration Waveform</h2>
+          <span class="panel-tag">Amplitude vs Sample</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="waveform-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Frequency Spectrum (FFT)</h2>
+          <span class="panel-tag">Magnitude vs Hz</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="spectrum-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- RMS + Extracted Features -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>RMS &amp; Key Signal Metrics</h2>
+          <span class="panel-tag">Feature Snapshot</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="rms-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Extracted Statistical &amp; FFT Features</h2>
+          <span class="panel-tag">15 Features</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Value</th>
+                <th>Domain</th>
+              </tr>
+            </thead>
+            <tbody id="features-tbody">
+              <tr><td colspan="3" class="muted-cell">Analyze a signal to display extracted features.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dataset Management & Prediction History -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Dataset Management (CSV Upload)</h2>
+          <span class="panel-tag">POST /api/predict-batch</span>
+        </div>
+        <p class="helper-text">
+          Upload a CSV file containing columns: <code>segment_id, sample_index, sampling_rate_hz, vibration</code> (optional: <code>machine_state</code>). Up to 25 segments are classified per upload.
+        </p>
+        <div class="upload-row">
+          <input id="csv-file" type="file" accept=".csv,text/csv" />
+          <button type="button" id="upload-btn" class="btn btn-primary" disabled>Validate &amp; Classify CSV</button>
+        </div>
+        <p id="csv-status" class="helper-text"></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Segment ID</th>
+                <th>Actual</th>
+                <th>Predicted</th>
+                <th>Confidence</th>
+                <th>RMS</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody">
+              <tr><td colspan="5" class="muted-cell">No CSV uploaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Prediction History</h2>
+          <button type="button" id="clear-history-btn" class="btn btn-ghost">Clear</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Source</th>
+                <th>Prediction</th>
+                <th>Confidence</th>
+                <th>RMS</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="5" class="muted-cell">No predictions recorded in this session.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Loom Fault Classifier from Vibration Data &bull; FastAPI + Scikit-learn Random Forest + Chart.js &bull; Deployed on Vercel</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

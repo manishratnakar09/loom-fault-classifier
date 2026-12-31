@@ -1,0 +1,80 @@
+{
+  "data_source": "synthetic_demonstration_data",
+  "disclaimer": "These metrics reflect performance on synthetic demonstration data generated for software validation and do not represent real-world industrial loom diagnostic accuracy.",
+  "classes": [
+    "Bearing Fault",
+    "Imbalance",
+    "Misalignment",
+    "Normal"
+  ],
+  "accuracy": 1.0,
+  "precision_macro": 1.0,
+  "recall_macro": 1.0,
+  "macro_f1": 1.0,
+  "weighted_f1": 1.0,
+  "cv_f1_macro": 1.0,
+  "best_params": {
+    "clf__max_depth": null,
+    "clf__min_samples_split": 2,
+    "clf__n_estimators": 100
+  },
+  "split_info": {
+    "method": "StratifiedGroupKFold (grouped by session_id)",
+    "train_sessions": 36,
+    "test_sessions": 12,
+    "train_windows": 180,
+    "test_windows": 60
+  },
+  "confusion_matrix": [
+    [
+      15,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      15,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      15,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      15
+    ]
+  ],
+  "per_class": {
+    "Bearing Fault": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 15
+    },
+    "Imbalance": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 15
+    },
+    "Misalignment": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 15
+    },
+    "Normal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 15
+    }
+  }
+}
